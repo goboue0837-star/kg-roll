@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kekkei Genkai Roll</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #04030e;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* ══════════════════════════════════════
+       SCREENS
+    ══════════════════════════════════════ */
+    .screen { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .screen.active { display: flex; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+    .screen.active { animation: fadeIn 0.5s ease; }
+
+    /* ══════════════════════════════════════
+       SCREEN 1 — TPE
+    ══════════════════════════════════════ */
+    #screen-tpe { gap: 2rem; }
+    .tpe-title { font-size: clamp(20px,4vw,32px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+    .tpe-sub { font-size: 13px; color: #5a4f9a; letter-spacing: 2px; text-transform: uppercase; }
+
+    .tpe-scene { position: relative; width: 280px; height: 320px; display: flex; align-items: center; justify-content: center; }
+
+    /* Terminal */
+    .tpe-body {
+      width: 160px; height: 220px; background: linear-gradient(160deg, #1e1c30, #0e0c20);
+      border-radius: 16px; border: 1px solid #2a2560;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 10px; gap: 10px; position: relative; z-index: 2;
+      box-shadow: 0 8px 40px rgba(80,60,200,0.2);
+    }
+    .tpe-screen {
+      width: 100%; height: 70px; background: #0a1a0a;
+      border-radius: 8px; border: 1px solid #1a3a1a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    }
+    .tpe-screen-text { font-size: 9px; color: #40c040; letter-spacing: 1px; font-family: monospace; }
+    .tpe-screen-big { font-size: 14px; color: #60ff60; font-weight: 700; font-family: monospace; }
+    .tpe-slot {
+      width: 90%; height: 14px; background: #0a0818;
+      border-radius: 4px; border: 1px solid #3a3060;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 8px; color: #3a3060; letter-spacing: 1px; overflow: hidden;
+    }
+    .tpe-keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100%;
+    }
+    .tpe-key {
+      height: 22px; border-radius: 5px; background: #1a1840;
+      border: 1px solid #2a2560; font-size: 10px; color: #8080c0;
+      display: flex; align-items: center; justify-content: center; font-weight: 600;
+    }
+    .tpe-key.green { background: #0a2a0a; border-color: #1a5a1a; color: #40c040; }
+    .tpe-key.red   { background: #2a0a0a; border-color: #5a1a1a; color: #c04040; }
+
+    /* Carte bancaire */
+    .card {
+      width: 120px; height: 75px;
+      background: linear-gradient(135deg, #1a1060, #4a2090, #1a1060);
+      border-radius: 10px; border: 1px solid #6040c0;
+      position: absolute; left: -10px; top: 40px;
+      box-shadow: 0 4px 20px rgba(80,40,200,0.4);
+      z-index: 3;
+      animation: cardIdle 3s ease-in-out infinite;
+    }
+    .card.inserting { animation: cardInsert 0.8s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes cardIdle {
+      0%,100% { transform: rotate(-8deg) translateY(0); }
+      50%      { transform: rotate(-8deg) translateY(-8px); }
+    }
+    @keyframes cardInsert {
+      0%   { transform: rotate(-8deg) translateY(0); left: -10px; }
+      40%  { transform: rotate(0deg) translateY(0); left: 40px; top: 100px; }
+      70%  { transform: rotate(0deg) translateY(0); left: 40px; top: 115px; }
+      100% { transform: rotate(0deg) translateY(0); left: 40px; top: 115px; opacity: 0; }
+    }
+    .card-chip {
+      width: 22px; height: 16px; background: linear-gradient(135deg, #c8a040, #f0c060);
+      border-radius: 3px; position: absolute; left: 12px; top: 22px;
+    }
+    .card-num { position: absolute; bottom: 10px; left: 12px; font-size: 7px; color: rgba(255,255,255,0.5); letter-spacing: 2px; font-family: monospace; }
+    .card-wave { position: absolute; right: 12px; top: 18px; font-size: 18px; color: rgba(255,255,255,0.3); }
+
+    /* Bip animation */
+    .tpe-bip {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 20px; height: 20px; border-radius: 50%;
+      background: rgba(60,255,60,0.3); display: none;
+      animation: bip 0.6s ease-out;
+    }
+    @keyframes bip {
+      0%   { width:20px; height:20px; opacity:1; }
+      100% { width:120px; height:120px; opacity:0; }
+    }
+
+    #tap-btn {
+      padding: 13px 50px; border-radius: 30px; border: none; cursor: pointer;
+      font-size: 15px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+      background: linear-gradient(135deg, #5b45e0, #9b87ff); color: #fff;
+      box-shadow: 0 4px 24px rgba(91,69,224,0.5);
+      transition: opacity 0.2s, transform 0.15s;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{box-shadow:0 4px 24px rgba(91,69,224,0.5)} 50%{box-shadow:0 4px 40px rgba(91,69,224,0.9)} }
+    #tap-btn:hover { opacity:0.9; transform:scale(1.04); animation:none; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2 — SHOP
+    ══════════════════════════════════════ */
+    #screen-shop { gap: 1.5rem; max-width: 600px; margin: 0 auto; width: 100%; }
+    .shop-title { font-size: clamp(18px,3vw,28px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+    .shop-sub { font-size: 12px; color: #5a4f9a; letter-spacing: 2px; text-transform: uppercase; }
+
+    .roll-selector {
+      background: #0e0c24; border: 1px solid #2a2560;
+      border-radius: 16px; padding: 24px; width: 100%;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .selector-label { font-size: 12px; color: #6a5faa; letter-spacing: 2px; text-transform: uppercase; }
+    .roll-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .preset-btn {
+      padding: 12px 8px; border-radius: 10px; border: 1px solid #2a2560;
+      background: #14122a; cursor: pointer; text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .preset-btn:hover { border-color: #6c5ce7; background: #1e1a40; }
+    .preset-btn.active { border-color: #9b87ff; background: #1e1a40; }
+    .preset-rolls { font-size: 18px; font-weight: 900; color: #fff; }
+    .preset-zc { font-size: 11px; color: #6a5faa; margin-top: 2px; }
+
+    .custom-row { display: flex; align-items: center; gap: 12px; }
+    .custom-row label { font-size: 12px; color: #6a5faa; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+    .custom-row input[type=number] {
+      flex: 1; background: #14122a; border: 1px solid #2a2560; border-radius: 8px;
+      color: #fff; font-size: 16px; font-weight: 700; padding: 10px 14px;
+      outline: none;
+    }
+    .custom-row input:focus { border-color: #6c5ce7; }
+    input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+
+    .price-display {
+      background: #0a0818; border-radius: 12px; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      border: 1px solid #1a1840;
+    }
+    .price-left { display: flex; flex-direction: column; gap: 4px; }
+    .price-zc { font-size: 13px; color: #6a5faa; }
+    .price-zc span { color: #a0c0ff; font-weight: 700; }
+    .price-pack { font-size: 12px; color: #4a4080; }
+    .price-pack span { color: #8080c0; }
+    .price-eur { font-size: 32px; font-weight: 900; color: #fbbf24; }
+
+    #confirm-btn {
+      width: 100%; padding: 14px; border-radius: 30px; border: none; cursor: pointer;
+      font-size: 16px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+      background: linear-gradient(135deg, #5b45e0, #9b87ff); color: #fff;
+      box-shadow: 0 4px 24px rgba(91,69,224,0.5);
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    #confirm-btn:hover { opacity: 0.9; transform: scale(1.02); }
+
+    .packs-info { width: 100%; }
+    .packs-title { font-size: 11px; color: #3a3570; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; text-align: center; }
+    .packs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pack-card {
+      background: #0e0c24; border: 1px solid #1a1840; border-radius: 10px;
+      padding: 10px 8px; text-align: center;
+    }
+    .pack-card.best { border-color: #fbbf24; }
+    .pack-eur { font-size: 13px; font-weight: 800; color: #fff; }
+    .pack-zc-val { font-size: 11px; color: #6a5faa; }
+    .pack-rolls { font-size: 10px; color: #4a4080; margin-top: 2px; }
+    .pack-badge { font-size: 9px; background: #fbbf24; color: #1a1000; border-radius: 4px; padding: 1px 6px; font-weight: 700; margin-top: 4px; display: inline-block; }
+
+    /* ══════════════════════════════════════
+       SCREEN 3 — GAME
+    ══════════════════════════════════════ */
+    #screen-game { gap: 0; padding: 0; justify-content: flex-start; }
+
+    #game-header {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; padding: 1rem 1.5rem;
+      background: rgba(14,12,36,0.8); border-bottom: 1px solid #1a1840;
+    }
+    .game-title-wrap { text-align: left; }
+    .game-title-wrap h1 { font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+    .game-title-wrap p { font-size: 11px; color: #5a4f9a; letter-spacing: 1px; text-transform: uppercase; }
+    #rolls-left-badge {
+      background: #1a1840; border: 1px solid #3a3060; border-radius: 20px;
+      padding: 6px 16px; font-size: 13px; font-weight: 700; color: #a09ff0;
+    }
+    #rolls-left-badge span { color: #fff; font-size: 16px; }
+
+    #slot-wrapper {
+      width: 100vw; position: relative; overflow: hidden;
+      height: 220px; display: flex; align-items: center; margin: 1rem 0;
+    }
+    #slot-track {
+      display: flex; align-items: center; gap: 10px;
+      position: absolute; left: 0; top: 0; bottom: 0; will-change: transform;
+    }
+    .hex-slot {
+      width: 180px; height: 202px; flex-shrink: 0; position: relative;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: #1c1535; display: flex; align-items: center; justify-content: center;
+    }
+    .hex-slot-inner {
+      position: absolute; inset: 3px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: #0f0d20;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 5px; text-align: center; padding: 10px;
+    }
+    .hex-slot.has-kg .hex-slot-inner { background: #17143a; }
+    .hex-slot.winner-hex .hex-slot-inner { background: var(--c, #1a1540); }
+    @keyframes winPop { 0%{transform:scale(0.8)} 60%{transform:scale(1.2)} 100%{transform:scale(1.12)} }
+    .hex-slot.winner-hex { animation: winPop 0.45s cubic-bezier(.22,1,.36,1) forwards; }
+    .h-icon { font-size: 52px; line-height: 1; }
+    .mud-icon {
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-family: serif; font-weight: 900; box-shadow: 0 0 10px rgba(80,40,10,0.6);
+    }
+    .h-name { font-size: 14px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2; }
+    .h-tier { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    #arrow-top {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent;
+      border-top:16px solid #6c5ce7; z-index:10; pointer-events:none;
+    }
+    #arrow-bottom {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent;
+      border-bottom:16px solid #6c5ce7; z-index:10; pointer-events:none;
+    }
+    #fade-left, #fade-right {
+      position: absolute; top:0; bottom:0; width:100px; z-index:5; pointer-events:none;
+    }
+    #fade-left  { left:0;  background: linear-gradient(to right, #04030e 55%, transparent); }
+    #fade-right { right:0; background: linear-gradient(to left,  #04030e 55%, transparent); }
+
+    #controls { display: flex; gap: 14px; align-items: center; margin: 0.5rem 0 1rem; }
+    #roll-btn {
+      padding: 12px 56px; border-radius: 30px; border: none; cursor: pointer;
+      font-size: 16px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+      background: linear-gradient(135deg, #5b45e0, #9b87ff); color: #fff;
+      box-shadow: 0 4px 24px rgba(91,69,224,0.5);
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    #roll-btn:hover  { opacity: 0.9; transform: scale(1.04); }
+    #roll-btn:disabled { opacity: 0.3; cursor: default; transform: none; box-shadow: none; }
+    #skip-btn {
+      padding: 11px 28px; border-radius: 30px; cursor: pointer;
+      font-size: 14px; font-weight: 600; background: transparent;
+      border: 1px solid #3d35a0; color: #7060c0;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    #skip-btn:hover  { border-color: #9b87ff; color: #c0b0ff; }
+    #skip-btn:disabled { opacity: 0.25; cursor: default; }
+
+    #result {
+      display: none; flex-direction: column; align-items: center; gap: 8px;
+      border-radius: 14px; padding: 18px 32px; text-align: center;
+      border: 1px solid #3d35a0; background: #0e0c24;
+      width: 100%; max-width: 380px; margin: 0 auto 1.5rem;
+      animation: fadeIn 0.4s ease;
+    }
+    #r-label { font-size: 10px; color: #6a5faa; letter-spacing: 2px; text-transform: uppercase; }
+    #r-icon  { font-size: 44px; min-height: 44px; display:flex; align-items:center; justify-content:center; }
+    #r-name  { font-size: 26px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+    #r-tier  { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+    #r-rate  { font-size: 11px; color: #5a4f8a; margin-top: 2px; }
+
+    #rates-box {
+      width: 100%; max-width: 380px; margin: 0 auto;
+      background: #0c0b1e; border: 1px solid #1e1c40;
+      border-radius: 12px; padding: 14px 20px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    #rates-title { font-size: 10px; color: #5a4f9a; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    .rate-row { display: flex; justify-content: space-between; align-items: center; }
+    .rate-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .rate-val  { font-size: 12px; color: #6a60a0; font-weight: 600; }
+    .rate-bar-wrap { height: 3px; background: #1a1840; border-radius: 2px; margin-top: 3px; }
+    .rate-bar { height: 3px; border-radius: 2px; }
+
+    #no-rolls-msg {
+      display: none; flex-direction: column; align-items: center; gap: 12px;
+      padding: 2rem; text-align: center;
+    }
+    #no-rolls-msg p { font-size: 16px; color: #6a5faa; }
+    #recharge-btn {
+      padding: 12px 36px; border-radius: 30px; border: 1px solid #3d35a0;
+      background: transparent; color: #9b87ff; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+    }
+    #recharge-btn:hover { background: #1a1840; border-color: #9b87ff; }
+
+    #game-footer { font-size: 11px; color: #2a2550; letter-spacing: 1px; text-transform: uppercase; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ══ SCREEN 1 : TPE ══ -->
+  <div id="screen-tpe" class="screen active">
+    <div class="tpe-title">Kekkei Genkai Roll</div>
+    <div class="tpe-sub">Naruto KG System</div>
+
+    <div class="tpe-scene">
+      <!-- Terminal -->
+      <div class="tpe-body">
+        <div class="tpe-screen">
+          <div class="tpe-screen-text">BIENVENUE</div>
+          <div class="tpe-screen-big" id="tpe-display">TAPEZ VOTRE</div>
+          <div class="tpe-screen-text" id="tpe-display2">CARTE</div>
+        </div>
+        <div class="tpe-slot">▬▬▬▬▬▬▬</div>
+        <div class="tpe-keypad">
+          <div class="tpe-key">1</div><div class="tpe-key">2</div><div class="tpe-key">3</div>
+          <div class="tpe-key">4</div><div class="tpe-key">5</div><div class="tpe-key">6</div>
+          <div class="tpe-key">7</div><div class="tpe-key">8</div><div class="tpe-key">9</div>
+          <div class="tpe-key red">✕</div><div class="tpe-key">0</div><div class="tpe-key green">✓</div>
+        </div>
+      </div>
+      <!-- Carte -->
+      <div class="card" id="card">
+        <div class="card-chip"></div>
+        <div class="card-wave">))))</div>
+        <div class="card-num">**** **** **** 6969</div>
+      </div>
+      <div class="tpe-bip" id="tpe-bip"></div>
+    </div>
+
+    <button id="tap-btn" onclick="tapCard()">💳 Insérer la carte</button>
+  </div>
+
+  <!-- ══ SCREEN 2 : SHOP ══ -->
+  <div id="screen-shop" class="screen">
+    <div class="shop-title">Choisir vos rolls</div>
+    <div class="shop-sub">1 roll = 260 ZC</div>
+
+    <div class="roll-selector">
+      <div>
+        <div class="selector-label" style="margin-bottom:10px">Presets rapides</div>
+        <div class="roll-presets" id="presets"></div>
+      </div>
+
+      <div>
+        <div class="selector-label" style="margin-bottom:8px">Nombre personnalisé</div>
+        <div class="custom-row">
+          <label>Rolls :</label>
+          <input type="number" id="rolls-input" min="1" max="999" value="1"/>
+        </div>
+      </div>
+
+      <div class="price-display">
+        <div class="price-left">
+          <div class="price-zc">Coût : <span id="zc-display">260</span> ZC</div>
+          <div class="price-pack">Pack conseillé : <span id="pack-display">10 € = 1000 ZC</span></div>
+        </div>
+        <div class="price-eur" id="eur-display">2.60 €</div>
+      </div>
+
+      <button id="confirm-btn" onclick="confirmRolls()">▶ Lancer les rolls</button>
+    </div>
+
+    <div class="packs-info">
+      <div class="packs-title">Boutique de jetons ZC</div>
+      <div class="packs-grid" id="packs-grid"></div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 3 : GAME ══ -->
+  <div id="screen-game" class="screen">
+    <div id="game-header">
+      <div class="game-title-wrap">
+        <h1>Kekkei Genkai Roll</h1>
+        <p>Naruto KG System</p>
+      </div>
+      <div id="rolls-left-badge">Rolls restants : <span id="rolls-counter">0</span></div>
+    </div>
+
+    <div id="slot-wrapper">
+      <div id="arrow-top"></div>
+      <div id="arrow-bottom"></div>
+      <div id="fade-left"></div>
+      <div id="fade-right"></div>
+      <div id="slot-track"></div>
+    </div>
+
+    <div id="controls">
+      <button id="roll-btn">▶ Roll</button>
+      <button id="skip-btn" disabled>Skip</button>
+    </div>
+
+    <div id="result">
+      <div id="r-label">kekkei genkai obtenu</div>
+      <div id="r-icon"></div>
+      <div id="r-name"></div>
+      <div id="r-tier"></div>
+      <div id="r-rate"></div>
+    </div>
+
+    <div id="no-rolls-msg">
+      <p>Vous n'avez plus de rolls !</p>
+      <button class="recharge-btn" onclick="goShop()">💳 Recharger</button>
+    </div>
+
+    <div id="rates-box">
+      <div id="rates-title">Taux de drop</div>
+    </div>
+
+    <div id="game-footer">Naruto KG Roll &mdash; Fan Made</div>
+  </div>
+
+<script>
+  /* ══════════════════════════════
+     DATA
+  ══════════════════════════════ */
+  const PACKS = [
+    { price: 5,   zc: 480   },
+    { price: 10,  zc: 1000  },
+    { price: 20,  zc: 2050  },
+    { price: 35,  zc: 3650  },
+    { price: 50,  zc: 5350  },
+    { price: 100, zc: 11000 },
+  ];
+  const ROLL_ZC = 260;
+  const PRESETS = [1, 3, 7, 14, 20, 42];
+
+  const KG = [
+    { name:"Deiton",   icon:"mud",   kanji:"泥", kcolor:"#c8864a", kbg:"radial-gradient(circle at 40% 40%, #6b4226, #3d2010)", color:"#1a1008", tier:"Rare",       tierColor:"#5b9cf6", rate:0.8500 },
+    { name:"Taiton",   icon:"kanji", kanji:"嵐", kcolor:"#90c8f0", kbg:"radial-gradient(circle at 40% 40%, #1a3a5a, #0d1e35)", color:"#0d1a2a", tier:"Épique",     tierColor:"#a78bfa", rate:0.1000 },
+    { name:"Shakuton", icon:"kanji", kanji:"速", kcolor:"#ffffff", kbg:"radial-gradient(circle at 40% 40%, #3a1a5a, #1a0a30)", color:"#1a0a30", tier:"Épique",     tierColor:"#a78bfa", rate:0.0800 },
+    { name:"Yoton",    icon:"kanji", kanji:"熔", kcolor:"#ffb060", kbg:"radial-gradient(circle at 40% 40%, #7a2800, #4a1200)", color:"#4a1500", tier:"Légendaire", tierColor:"#fbbf24", rate:0.0100 },
+    { name:"Kiminari", icon:"kanji", kanji:"雷", kcolor:"#fff060", kbg:"radial-gradient(circle at 40% 40%, #2a2a60, #151530)", color:"#1a1a4a", tier:"Légendaire", tierColor:"#fbbf24", rate:0.0100 },
+    { name:"Mokuton",  icon:"kanji", kanji:"木", kcolor:"#80e880", kbg:"radial-gradient(circle at 40% 40%, #0a4010, #052008)", color:"#0a3010", tier:"Mythique",   tierColor:"#f472b6", rate:0.0005 },
+    { name:"Rien",     icon:"",      kanji:"",   kcolor:"",        kbg:"",                                                     color:"#0e0c1e", tier:"",           tierColor:"#4b5563", rate:98.9500 },
+  ];
+  const RIEN    = KG[6];
+  const KG_ONLY = KG.filter(k => k.name !== "Rien");
+  const ITEM_W  = 190;
+
+  /* ══════════════════════════════
+     SCREEN 1 — TPE
+  ══════════════════════════════ */
+  function tapCard() {
+    const card = document.getElementById("card");
+    const btn  = document.getElementById("tap-btn");
+    const disp = document.getElementById("tpe-display");
+    const disp2= document.getElementById("tpe-display2");
+    btn.disabled = true;
+    card.classList.add("inserting");
+    setTimeout(() => {
+      disp.textContent  = "TRAITEMENT";
+      disp2.textContent = "EN COURS...";
+    }, 400);
+    setTimeout(() => {
+      disp.textContent  = "APPROUVÉ ✓";
+      disp2.textContent = "";
+      const bip = document.getElementById("tpe-bip");
+      bip.style.display = "block";
+      setTimeout(() => { bip.style.display = "none"; }, 700);
+    }, 1200);
+    setTimeout(() => { showScreen("screen-shop"); }, 2000);
+  }
+
+  /* ══════════════════════════════
+     SCREEN 2 — SHOP
+  ══════════════════════════════ */
+  function bestPack(zc) {
+    let best = PACKS[PACKS.length - 1];
+    for (const p of PACKS) { if (p.zc >= zc) { best = p; break; } }
+    return best;
+  }
+
+  function updatePrice() {
+    const rolls = Math.max(1, parseInt(document.getElementById("rolls-input").value) || 1);
+    document.getElementById("rolls-input").value = rolls;
+    const totalZc = rolls * ROLL_ZC;
+    const pack    = bestPack(totalZc);
+    const eur     = (pack.price).toFixed(2);
+    document.getElementById("zc-display").textContent   = totalZc.toLocaleString();
+    document.getElementById("pack-display").textContent = `${pack.price} € = ${pack.zc.toLocaleString()} ZC`;
+    document.getElementById("eur-display").textContent  = `${eur} €`;
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    const active = document.querySelector(`.preset-btn[data-rolls="${rolls}"]`);
+    if (active) active.classList.add("active");
+  }
+
+  // Presets
+  const presetsEl = document.getElementById("presets");
+  PRESETS.forEach(r => {
+    const btn = document.createElement("button");
+    btn.className = "preset-btn";
+    btn.dataset.rolls = r;
+    btn.innerHTML = `<div class="preset-rolls">${r}</div><div class="preset-zc">${(r * ROLL_ZC).toLocaleString()} ZC</div>`;
+    btn.onclick = () => {
+      document.getElementById("rolls-input").value = r;
+      updatePrice();
+    };
+    presetsEl.appendChild(btn);
+  });
+
+  document.getElementById("rolls-input").addEventListener("input", updatePrice);
+
+  // Packs grid
+  const packsGrid = document.getElementById("packs-grid");
+  PACKS.forEach((p, i) => {
+    const rolls  = Math.floor(p.zc / ROLL_ZC);
+    const isBest = i === 3; // 35€ pack sweet spot
+    const card   = document.createElement("div");
+    card.className = "pack-card" + (isBest ? " best" : "");
+    card.innerHTML = `
+      <div class="pack-eur">${p.price} €</div>
+      <div class="pack-zc-val">${p.zc.toLocaleString()} ZC</div>
+      <div class="pack-rolls">≈ ${rolls} rolls</div>
+      ${isBest ? '<div class="pack-badge">MEILLEUR</div>' : ""}`;
+    packsGrid.appendChild(card);
+  });
+
+  updatePrice();
+
+  let rollsRemaining = 0;
+
+  function confirmRolls() {
+    rollsRemaining = Math.max(1, parseInt(document.getElementById("rolls-input").value) || 1);
+    document.getElementById("rolls-counter").textContent = rollsRemaining;
+    showScreen("screen-game");
+    updateRollBtn();
+  }
+
+  function goShop() {
+    showScreen("screen-shop");
+    updatePrice();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  /* ══════════════════════════════
+     SCREEN 3 — GAME
+  ══════════════════════════════ */
+  const track   = document.getElementById("slot-track");
+  const wrapper = document.getElementById("slot-wrapper");
+  const rollBtn = document.getElementById("roll-btn");
+  const skipBtn = document.getElementById("skip-btn");
+  const result  = document.getElementById("result");
+  const ratesBox= document.getElementById("rates-box");
+
+  let raf = null, rolling = false, winnerKg = null, winnerEl = null, finalOffset = 0;
+
+  // Taux de drop
+  KG.forEach(kg => {
+    const pct = Math.min((kg.rate / 98.95) * 100, 100).toFixed(2);
+    const row = document.createElement("div");
+    row.innerHTML = `
+      <div class="rate-row">
+        <span class="rate-name" style="color:${kg.tierColor}">${kg.name || "Rien"}</span>
+        <span class="rate-val">${kg.rate}%</span>
+      </div>
+      <div class="rate-bar-wrap">
+        <div class="rate-bar" style="width:${pct}%;background:${kg.tierColor}"></div>
+      </div>`;
+    ratesBox.appendChild(row);
+  });
+
+  function randKgOnly() { return KG_ONLY[Math.floor(Math.random() * KG_ONLY.length)]; }
+
+  function pickWeighted() {
+    const total = KG.reduce((s,k) => s + k.rate, 0);
+    let r = Math.random() * total;
+    for (const k of KG) { r -= k.rate; if (r <= 0) return k; }
+    return KG[KG.length - 1];
+  }
+
+  function buildReelArray(count) {
+    const arr = []; let i = 0;
+    while (i < count) {
+      const r = Math.random();
+      if (r < 0.05) {
+        const size = Math.floor(Math.random() * 3) + 2;
+        for (let c = 0; c < size && i < count; c++, i++) arr.push(randKgOnly());
+      } else if (r < 0.32) { arr.push(randKgOnly()); i++;
+      } else { arr.push(RIEN); i++; }
+    }
+    return arr;
+  }
+
+  function makeIcon(kg, size) {
+    const s  = size || 56;
+    const fs = Math.round(s * 0.46);
+    if (kg.icon === "mud" || kg.icon === "kanji")
+      return `<div class="mud-icon" style="width:${s}px;height:${s}px;font-size:${fs}px;background:${kg.kbg};color:${kg.kcolor}">${kg.kanji}</div>`;
+    return `<div class="h-icon">${kg.icon}</div>`;
+  }
+
+  function makeEl(kg) {
+    const isRien = kg.name === "Rien";
+    const el = document.createElement("div");
+    el.className = "hex-slot" + (isRien ? "" : " has-kg");
+    el.innerHTML = `<div class="hex-slot-inner">${isRien ? "" :
+      `${makeIcon(kg)}<div class="h-name">${kg.name}</div><div class="h-tier" style="color:${kg.tierColor}">${kg.tier}</div>`
+    }</div>`;
+    el._kg = kg;
+    return el;
+  }
+
+  function setup(targetKg) {
+    track.innerHTML = ""; result.style.display = "none"; winnerEl = null;
+    const wrapW = wrapper.offsetWidth;
+    const visibleCount = Math.ceil(wrapW / ITEM_W) + 4;
+    const PRE = visibleCount, SPIN = 52, POST = visibleCount;
+    buildReelArray(PRE + SPIN).forEach(kg => track.appendChild(makeEl(kg)));
+    const winner = makeEl(targetKg);
+    track.appendChild(winner); winnerEl = winner;
+    buildReelArray(POST).forEach(kg => track.appendChild(makeEl(kg)));
+    track.style.transform = "translateX(0px)";
+    const centerX = wrapW / 2;
+    const randomStop = Math.random() * ITEM_W;
+    finalOffset = -((PRE + SPIN) * ITEM_W + randomStop - centerX);
+  }
+
+  function updateRollBtn() {
+    document.getElementById("rolls-counter").textContent = rollsRemaining;
+    if (rollsRemaining <= 0) {
+      rollBtn.style.display = "none";
+      document.getElementById("no-rolls-msg").style.display = "flex";
+    } else {
+      rollBtn.style.display = "";
+      document.getElementById("no-rolls-msg").style.display = "none";
+    }
+  }
+
+  function startRoll(targetKg) {
+    rolling = true; rollBtn.disabled = true; skipBtn.disabled = false;
+    winnerKg = targetKg; setup(targetKg);
+    const duration = 5200, start = performance.now();
+    function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+    function step(now) {
+      if (!rolling) return;
+      const t = Math.min((now - start) / duration, 1);
+      track.style.transform = `translateX(${finalOffset * easeOut(t)}px)`;
+      if (t < 1) { raf = requestAnimationFrame(step); } else { finish(); }
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  function finish() {
+    rolling = false;
+    track.style.transform = `translateX(${finalOffset}px)`;
+    if (winnerEl) { winnerEl.style.setProperty("--c", winnerKg.color); winnerEl.classList.add("winner-hex"); }
+    showResult(winnerKg);
+    rollBtn.disabled = false; skipBtn.disabled = true;
+    updateRollBtn();
+  }
+
+  function showResult(kg) {
+    if (kg.name === "Rien") { result.style.display = "none"; return; }
+    document.getElementById("r-icon").innerHTML = (kg.icon === "mud" || kg.icon === "kanji") ? makeIcon(kg, 70) : kg.icon;
+    document.getElementById("r-name").textContent = kg.name;
+    document.getElementById("r-name").style.color = kg.tierColor;
+    document.getElementById("r-tier").textContent = kg.tier;
+    document.getElementById("r-tier").style.color = kg.tierColor;
+    document.getElementById("r-rate").textContent = `Taux de drop : ${kg.rate}%`;
+    result.style.display = "flex";
+  }
+
+  rollBtn.addEventListener("click", () => {
+    if (rollsRemaining <= 0) return;
+    rollsRemaining--;
+    if (raf) cancelAnimationFrame(raf);
+    rolling = false;
+    startRoll(pickWeighted());
+  });
+
+  skipBtn.addEventListener("click", () => {
+    if (!rolling) return;
+    if (raf) cancelAnimationFrame(raf);
+    rolling = false; finish();
+  });
+
+  setup(RIEN);
+</script>
+</body>
+</html>
